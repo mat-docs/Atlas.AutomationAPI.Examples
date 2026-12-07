@@ -29,20 +29,37 @@ ATLAS Automation API is available as a Nuget package to registered users from th
 
 # .NET 8 and .NET 10
 
-ATLAS 11.6.1.100 onwards runs on **.NET 10**; earlier versions (ATLAS 11.4.4.349-W47 to 11.5.x) run on **.NET 8**. The Automation API itself is unchanged, so no code changes are needed in the samples. Only the environment differs:
+ATLAS 11.6 onwards runs on **.NET 10**; earlier versions (ATLAS 11.4.4.349-W47 to 11.5.x) run on **.NET 8**.
+
+The public API is unchanged: comparing `MAT.Atlas.Automation.Api.dll` and `MAT.Atlas.Automation.Client.dll` between ATLAS 11.5.4.869 and 11.6.1.100 shows no differences in types, method signatures, properties or enum values. Code that only calls the Automation API therefore needs no source changes. What changes is the runtime and the packages around it, so anything in *your own* project that depends on the runtime needs attention (see below).
 
 | | .NET 8 (ATLAS 11.4.4 - 11.5.x) | .NET 10 (ATLAS 11.6 onwards) |
 |---|---|---|
 | **C#** | Default. `dotnet restore` then `dotnet build`. Uses the `Atlas.AutomationAPI` NuGet package. | Needs the .NET 10 SDK. Run `dotnet restore -p:TargetFramework=net10.0-windows` then `dotnet build -p:TargetFramework=net10.0-windows --no-restore`. Uses the `Atlas.AutomationAPI` NuGet package. |
-| **Python** | No change. | No change. Requires the .NET 10 runtime, which ATLAS installs. |
-| **MATLAB** | No change. | `HelloWorld.m` now also loads `Microsoft.Extensions.ObjectPool.dll` from the ASP.NET Core 10 shared framework, which `System.ServiceModel` needs. Install the .NET 10 ASP.NET Core runtime if it is missing. |
+| **Python** | No change. | Uses the runtime configuration in the ATLAS install folder, so it follows ATLAS to .NET 10. See notes below. |
+| **MATLAB** | No change. | `HelloWorld.m` also loads `Microsoft.Extensions.ObjectPool.dll` from the ASP.NET Core 10 shared framework, which `System.ServiceModel` needs. |
 | **VBA** | No change. | See [COM Interface](#com-interface). |
 
-### Migrating from .NET 8 to .NET 10
-1. Upgrade ATLAS to 11.6.1.100 or later. Existing Python code works as is.
-2. **C#:** target `net10.0-windows`, reference the latest `Atlas.AutomationAPI` NuGet package.
-3. **MATLAB:** add the `Microsoft.Extensions.ObjectPool` load shown at the top of `HelloWorld.m` before the `NET.addAssembly` calls for the Automation DLLs. Without it the script fails with `Could not load file or assembly 'Microsoft.Extensions.ObjectPool, Version=10.0.0.0'`.
-4. **COM / VBA:** re-register the libraries after upgrading, as described below.
+## Migrating from .NET 8 to .NET 10
+
+1. **Upgrade ATLAS** to 11.6.1.100 or later. The machine running your client needs the .NET 10 runtime.
+2. **Leave your Automation API calls as they are.** No method, parameter or enum changes are needed.
+3. **Review everything else your client depends on**, as these are where problems come from:
+    - **C#**: change the target framework to `net10.0-windows` and use the latest `Atlas.AutomationAPI` package. Your own third-party packages, and any package versions pinned for .NET 8, may need updating to versions that support .NET 10. Building needs the .NET 10 SDK.
+    - **Python**: `pythonnet` loads the runtime named in `MAT.Atlas.Host.runtimeconfig.json` from the ATLAS install folder (see `load(...)` at the top of `program.py`), so keep that path pointing at the installed ATLAS. Use a `pythonnet` release that supports .NET 10 (the sample works with 3.0.5).
+    - **MATLAB**: your MATLAB release must be able to host .NET 10 assemblies. Before the `NET.addAssembly` calls for the Automation DLLs, load `Microsoft.Extensions.ObjectPool.dll` as shown at the top of `HelloWorld.m`. Without it you get `Could not load file or assembly 'Microsoft.Extensions.ObjectPool, Version=10.0.0.0'`.
+    - **COM / VBA**: re-register the Automation libraries after upgrading, as described below.
+    - **Other languages / hosts**: any host process that loads the Automation DLLs must be able to run .NET 10 assemblies and resolve their dependencies (`System.ServiceModel.*` 10.x, `Microsoft.Extensions.ObjectPool`).
+4. **Re-run your client against a loaded session** and check the results, as the API is unchanged but the runtime underneath it is not.
+
+### Troubleshooting
+
+| Error | Cause and fix |
+|---|---|
+| `Could not load file or assembly 'System.ServiceModel.Primitives'` (C#) | Package versions do not match the runtime. Use the latest `Atlas.AutomationAPI` package for your target framework. |
+| `Could not load file or assembly 'Microsoft.Extensions.ObjectPool, Version=10.0.0.0'` (MATLAB, other hosts) | Load `Microsoft.Extensions.ObjectPool.dll` from `C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\10.x` before the Automation DLLs. |
+| `RuntimeError: Failed to create a .NET runtime (coreclr)` (Python) | The runtime in `MAT.Atlas.Host.runtimeconfig.json` is not installed, or `DOTNET_ROOT` points to an install that does not contain it. |
+| `ConnectionFailedException` | ATLAS is not running or has not finished starting. Wait for the ATLAS window to open and retry. |
 
 # COM Interface
 
