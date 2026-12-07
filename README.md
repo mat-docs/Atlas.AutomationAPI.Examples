@@ -40,7 +40,7 @@ ATLAS 11.6.1.100 onwards runs on **.NET 10**; earlier versions (ATLAS 11.4.4.349
 
 ### Migrating from .NET 8 to .NET 10
 1. Upgrade ATLAS to 11.6.1.100 or later. Existing Python code works as is.
-2. **C#:** target `net10.0-windows`, reference the latest `Atlas.AutomationAPI` NuGet package, and update `System.ServiceModel.Primitives` and `System.ServiceModel.NetTcp` to `10.0.652802`. `System.ServiceModel.Duplex` stays at `6.0.0`.
+2. **C#:** target `net10.0-windows`, reference the latest `Atlas.AutomationAPI` NuGet package.
 3. **MATLAB:** add the `Microsoft.Extensions.ObjectPool` load shown at the top of `HelloWorld.m` before the `NET.addAssembly` calls for the Automation DLLs. Without it the script fails with `Could not load file or assembly 'Microsoft.Extensions.ObjectPool, Version=10.0.0.0'`.
 4. **COM / VBA:** re-register the libraries after upgrading, as described below.
 
