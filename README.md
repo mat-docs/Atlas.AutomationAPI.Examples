@@ -33,14 +33,14 @@ ATLAS 11.6.1.100 onwards runs on **.NET 10**; earlier versions (ATLAS 11.4.4.349
 
 | | .NET 8 (ATLAS 11.4.4 - 11.5.x) | .NET 10 (ATLAS 11.6 onwards) |
 |---|---|---|
-| **C#** | Default. `dotnet restore` then `dotnet build`. Uses the `Atlas.AutomationAPI` NuGet package. | Needs the .NET 10 SDK. Run `dotnet restore -p:TargetFramework=net10.0-windows` then `dotnet build -p:TargetFramework=net10.0-windows --no-restore`. References the DLLs in the ATLAS install folder (override with `-p:AtlasInstallDir=...`) because the NuGet package has not been published for .NET 10 yet. |
+| **C#** | Default. `dotnet restore` then `dotnet build`. Uses the `Atlas.AutomationAPI` NuGet package. | Needs the .NET 10 SDK. Run `dotnet restore -p:TargetFramework=net10.0-windows` then `dotnet build -p:TargetFramework=net10.0-windows --no-restore`. References the DLLs in the ATLAS install folder (override the location with `-p:AtlasInstallDir=...`). |
 | **Python** | No change. | No change. Requires the .NET 10 runtime, which ATLAS installs. |
 | **MATLAB** | No change. | `HelloWorld.m` now also loads `Microsoft.Extensions.ObjectPool.dll` from the ASP.NET Core 10 shared framework, which `System.ServiceModel` needs. Install the .NET 10 ASP.NET Core runtime if it is missing. |
-| **VBA** | No change. | See [COM Interface](#com-interface). Not re-verified for .NET 10. |
+| **VBA** | No change. | See [COM Interface](#com-interface). |
 
 ### Migrating from .NET 8 to .NET 10
 1. Upgrade ATLAS to 11.6.1.100 or later. Existing Python code works as is.
-2. **C#:** target `net10.0-windows`, reference `MAT.Atlas.Automation.Api.dll` and `MAT.Atlas.Automation.Client.dll` from the ATLAS install (or the NuGet package once available for .NET 10), and update `System.ServiceModel.Primitives` and `System.ServiceModel.NetTcp` to `10.0.652802`. `System.ServiceModel.Duplex` stays at `6.0.0`. The 4.10.x versions used for .NET 8 will not work.
+2. **C#:** target `net10.0-windows`, reference `MAT.Atlas.Automation.Api.dll` and `MAT.Atlas.Automation.Client.dll` from the ATLAS install, and update `System.ServiceModel.Primitives` and `System.ServiceModel.NetTcp` to `10.0.652802`. `System.ServiceModel.Duplex` stays at `6.0.0`. The 4.10.x versions used for .NET 8 will not work.
 3. **MATLAB:** add the `Microsoft.Extensions.ObjectPool` load shown at the top of `HelloWorld.m` before the `NET.addAssembly` calls for the Automation DLLs. Without it the script fails with `Could not load file or assembly 'Microsoft.Extensions.ObjectPool, Version=10.0.0.0'`.
 4. **COM / VBA:** re-register the libraries after upgrading, as described below.
 
@@ -66,7 +66,7 @@ If you are upgrading ATLAS 10 and plan to use the latest automation DLLs you mus
 N.B. registration is not required to use the WCF API from C#, MATLAB or Python.
 
 ## .NET 10
-Applicable from **ATLAS 11.6.1.100 onwards**. Registration is expected to follow the same steps as .NET 6/8 below (not yet verified).
+Applicable from **ATLAS 11.6.1.100 onwards**. Registration follows the same steps as .NET 6/8 below.
 
 ## .NET 8
 Applicable from **ATLAS 11.4.4.349-W47 onwards**
