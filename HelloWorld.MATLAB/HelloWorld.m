@@ -1,5 +1,13 @@
 function WCFAPIExample()
 % Make the WCF API .Net DLLs available 
+% ATLAS 11.6 onwards (.NET 10): System.ServiceModel needs Microsoft.Extensions.ObjectPool, which ships with the
+% ASP.NET Core shared framework and is not loaded by MATLAB by default. Not needed for earlier versions.
+objectPoolDlls = dir('C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App\10.*\Microsoft.Extensions.ObjectPool.dll');
+if ~isempty(objectPoolDlls)
+    [~, newest] = max(datenum({objectPoolDlls.date}));
+    NET.addAssembly(fullfile(objectPoolDlls(newest).folder, objectPoolDlls(newest).name));
+end
+
 NET.addAssembly('C:\Program Files\McLaren Applied Technologies\ATLAS 10\MAT.Atlas.Automation.Api.dll')
 NET.addAssembly('C:\Program Files\McLaren Applied Technologies\ATLAS 10\MAT.Atlas.Automation.Client.dll')
 
